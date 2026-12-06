@@ -64,7 +64,7 @@ const respond = async (response: Promise<Response>, request: Request): Promise<R
   withCors(await response, request);
 
 export default {
-  // Supabase Free の自動一時停止（7 日間アクティビティなし）を防ぐ。wrangler.toml の [triggers] で起動
+  // Supabase Free の自動一時停止（直近 7 日間のアクティビティ不足）を防ぐ。wrangler.toml の [triggers] で起動
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     await pingSupabase(env);
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Env } from '../../env';
-import { pingSupabase } from '../keepalive';
+import { KEEPALIVE_TABLES, pingSupabase } from '../keepalive';
 
 const env = {
   SUPABASE_URL: 'https://example.supabase.co',
@@ -8,19 +8,25 @@ const env = {
 } as Env;
 
 describe('pingSupabase', () => {
-  it('time_tracker_sessions を 1 件だけ取得する', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response('[]', { status: 200 }));
+  it('対象テーブルをそれぞれ 1 件だけ取得する', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response('[]', { status: 200 }));
     await pingSupabase(env, fetchMock as unknown as typeof fetch);
 
-    const [url, init] = fetchMock.mock.calls[0];
-    const parsed = new URL(url as string);
-    expect(parsed.pathname).toBe('/rest/v1/time_tracker_sessions');
-    expect(parsed.searchParams.get('limit')).toBe('1');
-    expect((init as RequestInit).headers).toMatchObject({ apikey: 'service-role' });
+    expect(fetchMock).toHaveBeenCalledTimes(KEEPALIVE_TABLES.length);
+    const paths = fetchMock.mock.calls.map(([url]) => new URL(url as string).pathname);
+    expect(paths).toEqual(KEEPALIVE_TABLES.map((t) => `/rest/v1/${t}`));
+    for (const [url, init] of fetchMock.mock.calls) {
+      expect(new URL(url as string).searchParams.get('limit')).toBe('1');
+      expect((init as RequestInit).headers).toMatchObject({ apikey: 'service-role' });
+    }
   });
 
-  it('失敗したら例外を投げる（Cron の失敗としてログに残す）', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response('paused', { status: 540 }));
+  it('1 つでも失敗したら残りも投げたうえで例外を投げる', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(async () => new Response('paused', { status: 540 }))
+      .mockImplementation(async () => new Response('[]', { status: 200 }));
     await expect(pingSupabase(env, fetchMock as unknown as typeof fetch)).rejects.toThrow('540');
+    expect(fetchMock).toHaveBeenCalledTimes(KEEPALIVE_TABLES.length);
   });
 });
