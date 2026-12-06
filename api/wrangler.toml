@@ -11,6 +11,6 @@ SUPABASE_URL = "https://elcsvuylornzhgtfkqnu.supabase.co"
 GOOGLE_CLIENT_ID = "700773988304-5d5vtest0iu8dhse94dd9f9mvepgvgq4.apps.googleusercontent.com"
 GOOGLE_REDIRECT_URI = "https://forge-api.h031203yama.workers.dev/integrations/google/oauth/callback"
 
-# Supabase Free は 7 日間アクティビティがないと一時停止されるため、毎日軽いクエリを投げる
+# Supabase Free は直近 7 日間のアクティビティが不十分だと一時停止される。公式の目安は「1 日に数回」なので 4 時間おきに読む
 [triggers]
-crons = ["0 0 * * *"]
+crons = ["0 */4 * * *"]
